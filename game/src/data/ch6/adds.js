@@ -13,12 +13,14 @@ export const MAP_ADDS = {
   // ---------------------------------------------------------------- the invitation
   'c5-sunset': {
     npcs: [{ id: 'c6-shale', sprite: 'rabbit-doe', fur: 'grey', x: 8, y: 10, facing: 'se', talk: 'c6.invite', cond: waiting }],
-    triggers: [{ id: 'c6-hint', x: 0, y: 0, w: 34, h: 32, once: true, run: 'c6.hint', cond: hinting }],
+    // area: covers the whole map, so spotNear (ch1w/util.js) doesn't count its tiles as taken
+    triggers: [{ id: 'c6-hint', x: 0, y: 0, w: 34, h: 32, once: true, run: 'c6.hint', cond: hinting, area: true }],
   },
   'c0-downs': {
     // by the warren mouth (19,20), clear of the ch5 visitors (21,23 / 26,28 / 28,24 / 30,26) and the Lookout (30,10)
     npcs: [{ id: 'c6-shale', sprite: 'rabbit-doe', fur: 'grey', x: 22, y: 19, facing: 'sw', talk: 'c6.invite', cond: waiting }],
-    triggers: [{ id: 'c6-hint', x: 0, y: 0, w: 40, h: 40, once: true, run: 'c6.hint', cond: hinting }],
+    // area: covers the whole map, so spotNear (ch1w/util.js) doesn't count its tiles as taken
+    triggers: [{ id: 'c6-hint', x: 0, y: 0, w: 40, h: 40, once: true, run: 'c6.hint', cond: hinting, area: true }],
   },
   // ---------------------------------------------------------------- Flintcomb's bowl
   'c4-flintcomb': {

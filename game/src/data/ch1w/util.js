@@ -69,7 +69,8 @@ export function spotNear(mapId, entry, opts = {}) {
   const taken = new Set();
   for (const p of def.props || []) { if (p && p.mine) continue; const o = Array.isArray(p) ? { x: p[1], y: p[2], w: p[3] || 1, h: p[4] || 1 } : { w: 1, h: 1, ...p }; if (o.ground || o.walk) continue; for (let a = 0; a < o.w; a++) for (let b = 0; b < o.h; b++) taken.add((o.x + a) + ',' + (o.y + b)); }
   for (const a of [...(def.npcs || []), ...(def.doors || []), ...(def.chests || [])]) { if (a.mine) continue; try { taken.add(a.x + ',' + a.y); } catch (e) { /* getter */ } }
-  for (const t of def.triggers || []) { if (t.mine) continue; try { for (let a = 0; a < (t.w || 1); a++) for (let b = 0; b < (t.h || 1); b++) taken.add((t.x + a) + ',' + (t.y + b)); } catch (e) { /* */ } }
+  // area triggers (a whole-map hint) aren't things on a tile: they take no spot
+  for (const t of def.triggers || []) { if (t.mine || t.area) continue; try { for (let a = 0; a < (t.w || 1); a++) for (let b = 0; b < (t.h || 1); b++) taken.add((t.x + a) + ',' + (t.y + b)); } catch (e) { /* */ } }
   for (const e of Object.values(def.entries)) taken.add(e[0] + ',' + e[1]);
   for (const e of def.enemies || []) for (const [x, y] of e.loop || [[e.x, e.y]]) taken.add(x + ',' + y);
   const ok = (x, y) => { const t = T(x, y); return t && t.walk && !t.small && !t.china && !t.cover && !taken.has(x + ',' + y); };
