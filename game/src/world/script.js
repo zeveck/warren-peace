@@ -5,6 +5,7 @@ import { input } from '../engine/input.js';
 import { audio } from '../engine/audio.js';
 import { autosave } from '../engine/save.js';
 import { panel, drawPortrait, fade, keyHint, drawIcon } from '../engine/gfx.js';
+import { portraitLoading } from '../engine/assets.js';
 import { P } from '../data/core/palette.js';
 import { ITEMS, KEY_ITEMS, gearInfo } from '../data/core/items.js';
 import { PARTY } from '../data/core/party.js';
@@ -202,9 +203,15 @@ export class DialogScene {
     this.pitch = 0.8 + ((o.who || 'x').length % 5) * 0.12;
     if (o.voice) audio.voice(o.voice);
     this.wait = 0.1;
+    // the box waits (up to half a second) for its portraits, so a placeholder never flashes in their place
+    this.pors = [];
+    if (o.who) this.pors.push(o.mood && o.who === 'bramble' ? 'bramble-' + o.mood : (this.sp.por || o.who));
+    if (o.listener) this.pors.push((speaker(o.listener) || {}).por || o.listener);
+    this.hold = this.pors.some(portraitLoading) ? 0.5 : 0;
   }
   enter() { const ex = findScene('explore'); if (ex) ex.b && (ex.b.idleT = -1); }
   update(dt) {
+    if (this.hold > 0) { this.hold = this.pors.some(portraitLoading) ? this.hold - dt : 0; return; }
     this.wait -= dt;
     const sp = SPEED[G.settings.textSpeed] || 55;
     const before = Math.floor(this.shown);
@@ -229,6 +236,7 @@ export class DialogScene {
   }
   finish(v) { audio.synth('confirm'); popScene(this); this.done(v); }
   draw(c) {
+    if (this.hold > 0) return;
     const o = this.o, y0 = H - 104;
     const hasPor = !!o.who;
     const x0 = 8, w = W - 16;

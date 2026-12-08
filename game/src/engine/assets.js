@@ -27,6 +27,17 @@ export function sprite(kind, name) {
 }
 export function spritePath(kind, name) { return `assets/sprites/${kind}/${name}.png`; }
 export function portrait(name) { return has('portraits', name) ? image(`assets/portraits/${name}.png`) : null; }
+// Start loading every portrait (about 600 KB): called once the title is up, so a speaker's face is there
+// before their first line instead of a placeholder (issue #3).
+export function warmPortraits() { for (const name of Object.keys(manifestOf('portraits'))) image(`assets/portraits/${name}.png`); }
+// true while the portrait drawPortrait would use for this speaker (por-<name>, else <name>) is still loading
+export function portraitLoading(name) {
+  const n = has('portraits', 'por-' + name) ? 'por-' + name : has('portraits', name) ? name : null;
+  if (!n) return false;
+  image(`assets/portraits/${n}.png`);
+  const e = imgs.get(`assets/portraits/${n}.png`);
+  return !e.ok && !e.bad;
+}
 export function bg(name) { return has('bg', name) ? image(`assets/bg/${name}.png`) : null; }
 export function prop(name) { return has('props', name) ? image(`assets/sprites/props/${name}.png`) : null; }
 export function icon(name) { return has('icons', name) ? image(`assets/sprites/icons/${name}.png`) : null; }

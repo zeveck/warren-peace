@@ -5,7 +5,7 @@ import { input, initInput } from './engine/input.js';
 import { pad } from './engine/pad.js';
 import { audio } from './engine/audio.js';
 import { loadSettings } from './engine/save.js';
-import { loadManifest, preload } from './engine/assets.js';
+import { loadManifest, preload, warmPortraits } from './engine/assets.js';
 import { panel } from './engine/gfx.js';
 import { P } from './data/core/palette.js';
 import { loadData } from './data/index.js';
@@ -190,6 +190,7 @@ async function boot() {
   G.data = await loadData();
   fill.style.width = '70%';
   await preload(['assets/bg/bg-title.png', 'assets/sprites/map/bramble-se.png']).catch(() => null);
+  warmPortraits(); // in the background: faces ready before anyone speaks
   fill.style.width = '100%';
   installHook();
   initReport();
