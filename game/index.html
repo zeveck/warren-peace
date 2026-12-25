@@ -219,7 +219,12 @@
     const fine = window.matchMedia && matchMedia('(any-pointer: fine)').matches;
     const touch = (navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window;
     let seen = false; try { seen = localStorage.getItem(KEY) === '1'; } catch (e) {}
-    if (fine || !touch || seen) return;
+    // a controller counts too: one that's already connected, or an arcade page's word (the frame's name) that the game was picked with one
+    let pad = /^arcade:(gamepad|keyboard|mouse)$/.test(window.name);
+    try { pad = pad || [...navigator.getGamepads()].some(p => p && p.connected); } catch (e) {}
+    // Windows is a computer, whatever its browser says about touch
+    const windows = /Windows NT/.test(navigator.userAgent);
+    if (windows || fine || !touch || seen || pad) return;
     const el = document.getElementById('touchnote'); el.classList.add('show');
     let open = true;
     const close = () => { if (!open) return; open = false; el.classList.remove('show'); try { localStorage.setItem(KEY, '1'); } catch (e) {} };
