@@ -193,15 +193,14 @@ async function boot() {
   warmPortraits(); // in the background: faces ready before anyone speaks
   fill.style.width = '100%';
   installHook();
-  initReport();
-  // Ctrl+Shift+F (index.html) calls this before opening the report: pause the usual way (exploring, army battles), with
+  // Ctrl+Shift+F and holding Create (vendor/report.js) call this before opening the report: pause the usual way (exploring, army battles), with
   // the picture taken now, before the pause menu is drawn. Elsewhere (title, camp, dialog, RPG battle) nothing runs on
   // its own, so the form opens over the screen as it is.
-  window.reportShortcut = () => {
+  initReport(() => {
     if (findScene('pause')) return;
     const top = topScene();
     if (top && top.openPause && !top.busy && !top.leaving) { snapshot(); top.openPause(); } else clearSnapshot();   // as Escape does
-  };
+  });
   // index.html applies a waiting service-worker update only while this says the title screen is up and no game is loaded
   window.__wpOnTitle = () => { const t = topScene(); return !G.s && !!t && t.kind === 'title' && !t.leaving; };
   pushScene(new TitleScene());

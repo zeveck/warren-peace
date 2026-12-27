@@ -170,8 +170,9 @@ export class SettingsScene {
     c.fillStyle = 'rgba(10,8,16,0.7)'; c.fillRect(0, 0, W, H);
     const pg = this.page === 'pad';
     const extra = !pg && this.rows().length > 12 ? 22 : 0;   // the 'Report a bug...' row, when it shows
-    panel(c, 150, 24 - extra / 2, 340, (pg ? 160 : 312) + extra);
+    panel(c, 150, 24 - extra / 2, 340, (pg ? 160 + (reportAvailable() ? 16 : 0) : 312) + extra);
     ui.text(pg ? 'Controller' : 'Settings', W / 2, 46 - extra / 2, { align: 'center', size: 14, color: P.gold });
+    if (pg && reportAvailable()) hint(c, W / 2, 190, { kb: 'Holding Create, or View, reports a bug.', pad: [['create', 'hold: report a bug']] }, { align: 'center', size: 8, color: '#b8acc8' });
     this.rows().forEach((r, i) => {
       const y = 56 - extra / 2 + i * 22, sel = i === this.sel;
       if (!r.adj) { if (button(c, 'Back', W / 2 - 50, y + 2, 100, 20, { sel, size: 10 })) this.close(); return; }

@@ -80,7 +80,7 @@ The Gamepad API's "standard" mapping, polled once per frame. Most screens get th
 | Title, pause, save/load, settings, revisits | Rows (held: repeats); settings: left/right change a value | Choose | Back | | | Settings: change a value | Back | |
 | Pictures, recruit cards | | Continue | Skip | | | | | |
 
-"Report a bug" (Pause and Settings) is picked like any other row, with Cross/A. While the report form is open the game takes no controller input; Circle/B closes the form, back to the menu it came from.
+"Report a bug" (Pause and Settings) is picked like any other row, with Cross/A. Holding Create/View for a second opens it from anywhere (so Create's own actions, the camp's Map tab and the army battle's pause, happen as it's let go). While the report form is open the game takes no controller input; Circle/B closes the form, back to the menu it came from.
 | Army preview | Squad list | Pick / unpick | Back | "The warren rallies" (when shown) | Start the battle | | | |
 | Credits | | Hold to speed up | | | | | | |
 

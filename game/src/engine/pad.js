@@ -4,7 +4,7 @@
 // button first with onPad(name) (return true to eat it), or read the pad itself with padNative = true (the army battle).
 // The layer can never break the loop: no API, or the first error (a permissions policy, an insecure page), and it turns
 // itself off for the session.
-import { reportOpen } from './feedback.js';
+import { reportOpen, closeReport } from './feedback.js';
 import { G, topScene, toast } from '../core.js';
 import { input } from './input.js';
 
@@ -57,6 +57,8 @@ export const pad = {
   known: new Map(),      // index -> id of the pads seen
   warnedMap: false,
   last: [],              // last poll's button states
+  createDown: false,     // Create went down in the game, and does what it does as it's let go (a hold reports a bug)
+  lastAxes: {},          // index -> its axes when it was last in use
   dirHeld: new Map(),    // direction code -> { t, next } (menu repeat)
   lastT: 0,
 
@@ -76,7 +78,7 @@ export const pad = {
     this.setKind();
     if (input.onFirstInput) input.onFirstInput();
   },
-  clearHeld() { this.held.clear(); this.pressed.clear(); input.padHeld.clear(); this.dirHeld.clear(); this.last = []; this.ls.on = this.rs.on = false; },
+  clearHeld() { this.held.clear(); this.pressed.clear(); input.padHeld.clear(); this.dirHeld.clear(); this.last = []; this.createDown = false; this.ls.on = this.rs.on = false; },
 
   poll(now) {
     if (this.off) return;
@@ -84,7 +86,7 @@ export const pad = {
     if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') { this.off = true; return; }
     const dt = this.lastT ? Math.min(0.25, (now - this.lastT) / 1000) : 0; this.lastT = now;
     try {
-      if (document.hidden) { input.padHeld.clear(); return; }
+      if (document.hidden) { input.padHeld.clear(); this.createDown = false; return; }
       this.read(navigator.getGamepads() || [], dt);
     } catch (e) {
       this.off = true;
@@ -93,19 +95,33 @@ export const pad = {
     }
   },
 
-  // While the report form is open the game gets nothing from the pad: no presses, no held keys. Circle/B (the usual
-  // "back") closes the form, so a controller player who opened it can always get back to the pause menu. Buttons are
-  // still tracked, so nothing pressed or let go meanwhile turns into a press once the form closes.
+  // the pad in use: the last one with a button down or a stick moved (some computers list one controller twice, and only
+  // one of the two ever changes)
+  follow(pads) {
+    const down = g => [...(g.buttons || [])].some(b => b && (typeof b === 'number' ? b > 0.5 : b.pressed));
+    // a stick counts when it moves, not where it rests (one can rest off-centre)
+    const moved = (i, g) => [...(g.axes || [])].some((a, k) => Math.abs(a - ((this.lastAxes[i] || [])[k] ?? a)) > 0.5);
+    const used = pads.find(([i, g]) => down(g) || moved(i, g));
+    for (const [i, g] of pads) if (!this.lastAxes[i] || (used && used[0] === i)) this.lastAxes[i] = [...(g.axes || [])];
+    const to = used ? used[0] : pads.some(([i]) => i === this.index) ? this.index : pads[0][0];
+    if (to !== this.index) { this.index = to; this.last = []; this.createDown = false; }
+  },
+
+  // While the report form is open the game gets nothing from the pad: no presses, no held keys (the form reads the pad
+  // itself, and closes on Circle/B; only a pad without the standard layout is left alone there, so Circle/B closes it
+  // here). Buttons are still tracked, so nothing pressed or let go meanwhile turns into a press once the form closes.
   whileReport() {
-    input.padHeld.clear(); this.pressed.clear();
+    input.padHeld.clear(); this.pressed.clear(); this.createDown = false;
     if (this.off || typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return;
     try {
-      const gp = (navigator.getGamepads() || [])[this.index];
-      if (!gp || gp.connected === false) return;
+      const list = navigator.getGamepads() || [], pads = [...list.keys()].map(i => [i, list[i]]).filter(([, g]) => g && g.connected !== false);
+      if (!pads.length) return;
+      this.follow(pads);
+      const gp = list[this.index];
       const b = gp.buttons || [];
       for (let i = 0; i < NAMES.length; i++) {
         const on = btnDown(b, i, this.last[i]);
-        if (on && !this.last[i] && NAMES[i] === 'circle') { const f = document.getElementById('report'); if (f && f.close) f.close(); }
+        if (on && !this.last[i] && NAMES[i] === 'circle' && gp.mapping !== 'standard') closeReport();
         this.last[i] = on;
       }
     } catch (_) { /* never break the loop */ }
@@ -126,20 +142,22 @@ export const pad = {
       }
     }
     if (!now.size) { if (input.padHeld.size) input.padHeld.clear(); return; }
-    // the pad in use: the current one, or whichever has a button down
-    if (!now.has(this.index)) this.index = [...now.keys()][0];
-    for (const [i] of now) if (i !== this.index) { const g = list[i]; if (g.buttons && [...g.buttons].some(b => b && (typeof b === 'number' ? b > 0.5 : b.pressed))) { this.index = i; this.last = []; break; } }
+    for (const i of Object.keys(this.lastAxes)) if (!now.has(+i)) delete this.lastAxes[i];
+    this.follow([...now.keys()].map(i => [i, list[i]]));
     const gp = list[this.index];
     if (gp.id !== this.id) { this.id = gp.id; this.setKind(); }
     if (gp.mapping !== 'standard' && !this.warnedMap) { this.warnedMap = true; toast('This controller isn\'t fully recognised: some buttons may be wrong.', 3); }
 
     // buttons
     const b = gp.buttons || [], edges = [];
+    let used = false;
     const held = new Set();
     for (let i = 0; i < NAMES.length; i++) {
       const on = btnDown(b, i, this.last[i]);
       if (on) held.add(NAMES[i]);
-      if (on && !this.last[i]) edges.push(NAMES[i]);
+      if (on && !this.last[i]) { used = true; if (NAMES[i] === 'create') this.createDown = true; else edges.push(NAMES[i]); }
+      // Create counts as pressed when it's let go: held for a second, it opens "Report a bug" instead (vendor/report.js)
+      if (!on && NAMES[i] === 'create' && this.createDown) { this.createDown = false; edges.push('create'); }
       this.last[i] = on;
     }
     this.held = held;
@@ -152,7 +170,7 @@ export const pad = {
       return s.on && !was;
     };
     const lsNew = stick(this.ls, ax[0], ax[1]), rsNew = stick(this.rs, ax[2], ax[3]);
-    if (edges.length || lsNew || rsNew) this.takeOver();
+    if (used || lsNew || rsNew) this.takeOver();
     for (const n of edges) this.pressed.add(n);
 
     const top = topScene();
